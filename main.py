@@ -5,15 +5,22 @@ import random
 pygame.init()
 pygame.font.init()
 
+w, h = pygame.display.Info().current_w, pygame.display.Info().current_h
 SCREEN_WIDTH = 1080
 SCREEN_HEIGHT = 608
 CAPTION = "USA Simulator | Altamash Khan 233"
 FPS = 60
 
-screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
+if w > h:
+	screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+else:
+	screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
 pygame.display.set_caption(CAPTION)
 
-die_sound = pygame.mixer.Sound("sfx/die_ahh.mp3")
+die_sound = pygame.mixer.Sound("sfx/blast.mp3")
+bgm = pygame.mixer.music.load("sfx/underworks.mp3")
+pygame.mixer.music.play(-1)
+
 
 score_font = pygame.font.SysFont(None, 50)
 nuke_sprite = pygame.image.load('sprites/nuke.png').convert_alpha()
@@ -60,7 +67,7 @@ class NPC(pygame.sprite.Sprite):
         
         for i in range(3):
             img = pygame.image.load(f"sprites/boy/run0{i}.png").convert_alpha()
-            #img = pygame.transform.scale(img, (80,80))
+            img = pygame.transform.scale(img, (80,80))
             self.sprites.append(img)
 
         self.image = self.sprites[0]
@@ -179,6 +186,14 @@ star_pos = [(random.randint(0,SCREEN_WIDTH),random.randint(0,218)) for _ in rang
 
 clock = pygame.time.Clock()
 
+def release_nuke():
+	global total_nukes
+	global nuke_timer
+	nuke_timer = pygame.time.get_ticks()
+	new_nuke = Nuke(jet_rect.center, nuke_speed, jet_dir)
+	nukes.add(new_nuke)
+	total_nukes -= 1
+
 running = True
 while running:
 	for event in pygame.event.get():
@@ -192,10 +207,7 @@ while running:
 			else:
 				timer = pygame.time.get_ticks() - nuke_timer
 				if timer > nuke_cooldown * 1000:
-					nuke_timer = pygame.time.get_ticks()
-					new_nuke = Nuke(jet_rect.center, nuke_speed, jet_dir)
-					nukes.add(new_nuke)
-					total_nukes -= 1
+					release_nuke()
 				
 		elif event.type == pygame.FINGERUP:
 			if event.x  < 0.4:
@@ -207,17 +219,17 @@ while running:
 	keys = pygame.key.get_pressed()
 	if keys[pygame.K_LEFT]:
 		left_touch = True
+	else:
+		left_touch = False
 	if keys[pygame.K_RIGHT]:
 		right_touch = True
+	else:
+		right_touch = False
 	if keys[pygame.K_SPACE]:
 		timer = pygame.time.get_ticks() - nuke_timer
 		if timer > nuke_cooldown * 1000:
-			nuke_timer = pygame.time.get_ticks()
-			nuke_speed = 5
-			new_nuke = Nuke(jet_rect.center, nuke_speed, jet_dir)
-			nukes.add(new_nuke)
-			total_nukes -= 1
-	
+			release_nuke()
+
 	# --- Game Logic ---
 	if nuke_counter >= nukes_per_score:
 		total_nukes += 1
@@ -253,9 +265,9 @@ while running:
 	nukes.draw(screen)
 	screen.blit(jetr if jet_dir == 1 else jetl, jet_rect)
 	score_surf = score_font.render(f"{total_score}", False, pygame.Color("white"))
-	screen.blit(score_surf, (10,10))
+	screen.blit(score_surf, (20,20))
 	for i in range(total_nukes+1):
-		screen.blit(nuke_sprite,(SCREEN_WIDTH-(i*50),0))
+		screen.blit(nuke_sprite,((SCREEN_WIDTH-20)-(i*50),0))
 	pygame.display.flip()
 	pygame.display.update()
 
